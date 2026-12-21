@@ -1,0 +1,771 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[left=1.18in,right=1.18in,top=1in,bottom=1in,headheight=14pt,headsep=15pt]{geometry}
+\usepackage{amsmath,amsthm,amssymb,booktabs,graphicx,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{213552}
+\definecolor{teal}{HTML}{007477}
+\hypersetup{pdfauthor={Ronak Patel (Avon Labs)}, pdftitle={When Swarms Must Climb: Winding, Curvature and Continuation in Cyclic Exchange},colorlinks=true,citecolor=teal,urlcolor=teal,linkcolor=teal}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\R}{\mathbb R}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\gap}{\gamma}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\page}{\clearpage}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{2.5pt}
+\setlength{\emergencystretch}{1em}
+\pagestyle{myheadings}
+\markright{\small\textcolor{teal}{CYCLIC EXCHANGE}\quad\textcolor{ink}{Winding, curvature and continuation}}
+\raggedbottom
+\linespread{1.09}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\Large\bfseries\color{ink} When Swarms Must Climb\\[5pt]
+Winding, Curvature and Continuation\\[2pt] in Cyclic Exchange\par}
+\vspace{12pt}
+{\large Ronak Patel}\\[2pt]
+Avon Labs\quad $\cdot$\quad \href{mailto:ronak@avonlabs.com}{ronak@avonlabs.com}
+\end{center}
+\begin{abstract}
+Changing the winding of a closed planar exchange forces a collision. How much loss must a
+learning algorithm incur to make that change? We solve this question for a
+family of sequential exchanges with graph-coupled control amplitudes. If
+$W$ counts the prescribed turns and $\rho$ scales the cost, the minimax
+height above the wrong well is $\rho W/4$ exactly when the weighted coupling
+gap is at least one. Below one we construct a cheaper detour. At equality
+the gate is degenerate but still unavoidable. For noisy projected gradient
+updates we give a finite-time escape bound that accounts for jumps over
+the gate. A two-stage curriculum escapes from zero, with a sharp relaxation
+threshold and an inverse-square-root delay near arrest. One shared height
+coordinate preserves unit separation throughout. All constants refer to an
+explicit trajectory family with a directional preference.
+\end{abstract}
+
+\section{The price of changing direction}
+Imagine robots at the vertices of a polygon. Each neighboring pair circles
+its midpoint and returns to its posts before the next pair moves. Every
+pair begins with a clockwise default. A controller can change the width and
+orientation of each exchange, and agents pay for disagreement between their
+maneuvers. The preferred solution executes every turn counterclockwise.
+
+Two different obstructions arise. With hard planar safety, continuously
+changing even one turn's orientation is impossible. With a finite contact
+cost, one can pass through a collapsed orbit. The interesting question is
+whether it is cheaper to change one pair at a time or collapse every orbit
+at the same training instant. The latter event need not be simultaneous in
+physical time.
+
+We identify the transition between these regimes by matching a global
+inequality to a two-dimensional detour. We then use the same inequality
+to bound the success probability of noisy training. The construction
+allows a direct test of what continuation buys, how much guidance it
+requires, and what safety means during training. The winding argument
+extends beyond the chosen controls. The energy and training results use
+their specific structure.
+
+\page
+\section{Closed exchanges and their invariants}
+Fix $N\ge6$ labeled vertices $p_i$ of a regular planar polygon of side two,
+in cyclic order. Indices are modulo $N$. Slot $i$ activates agents $i,i+1$.
+Write $b_i=(p_i+p_{i+1})/2$, $e_i=(p_i-p_{i+1})/2$, and let $f_i$ be $e_i$
+rotated counterclockwise by $\pi/2$. For $0\le t\le1$ in this slot set
+\begin{equation}\label{orbit}
+ q_i=b_i+r_i,\qquad q_{i+1}=b_i-r_i,\qquad
+ r_i=e_i\cos\theta+x_i f_i\sin\theta,\quad \theta=2\pi k_i t.
+\end{equation}
+Here $k_i\ge1$ is an integer. Other agents stay at their posts. Concatenate
+the slots to obtain a based loop. These position commands give an
+open-loop policy for single integrators by differentiation on each slot.
+The box is $B=[-3/2,3/2]^N$. Learned residuals $u_i$ set
+$x_i=-9/8+u_i$. At zero parameters the robots execute the clockwise default.
+
+\begin{lemma}\label{top}
+The collision-free part of $B$ has $2^N$ components. In the ordered planar
+configuration space, the corresponding loops represent distinct based
+homotopy classes. The relative winding of pair $i,i+1$ is
+$k_i\operatorname{sign}(x_i)$ and all nonneighbor windings vanish.
+\end{lemma}
+\begin{proof}
+The nearest inactive post to $b_i$ is adjacent to an endpoint, since
+distance to $b_i$ increases with central angle from its ray up to $\pi$.
+The cosine rule gives squared distance $1+8\cos^2(\pi/N)\ge7$.
+An active point stays in the disk of radius $3/2$ about $b_i$, leaving
+distance at least $\sqrt7-3/2>1$ to inactive posts. The active separation
+has minimum $2\min(1,|x_i|)$. Removing all coordinate hyperplanes therefore
+leaves precisely the stated convex components.
+
+For a nonvanishing relative vector, normalize to the circle and follow its
+angle continuously. Subdivide time finely enough that each piece fits in an
+open semicircle and match angles at the joins by adding multiples of $2\pi$.
+The net increment divided by $2\pi$ is an integer. Uniformly close normalized
+loops differ by a continuous principal angle with equal endpoint values, so
+their integers agree. Uniform continuity of a homotopy on its compact
+rectangle makes the integer locally constant, hence constant throughout.
+
+In a slot with just one of the measured pair moving, shrink its excursion
+linearly to its post inside the disk. The other post lies outside, so the
+increment is zero. In their shared slot deform $x_i$ to its sign without
+crossing zero. The resulting circle gives the claimed integer. Increments
+add under concatenation, which distinguishes all sign patterns.
+\end{proof}
+
+\paragraph{Reading the invariant.}
+With the standard convention
+$F_N(\R^2)=\{(q_1,\ldots,q_N):q_i\ne q_j\text{ for }i\ne j\}$,
+the proof uses the maps from $F_N$ to the circle given by normalized
+differences. Denote the vector of adjacent windings by $w$. Between the
+two constant orientations the change has $\ell^1$ norm $2\sum_i k_i$.
+Thus a cost proportional to the total number of turns can also be read
+directly from the endpoint winding data.
+
+\page
+\section{A cost specified by orbit measurements}
+The signed area of a half-separation loop per turn, divided by $\pi$, is
+$x_i$. Indeed $\det(r_i,\partial_\theta r_i)=x_i$. A spacing error with zero
+cost on a circle is
+\[
+ \frac23\left\langle(\norm{r_i}^2-1)^2\right\rangle
+ =\frac14(x_i^2-1)^2,
+\]
+where brackets average over angle and $\langle\sin^4\theta\rangle=3/8$.
+To favor positive circulation subtract $(1-a^{-2})(x_i)_+^4/4$, where
+$a=5/4$ and $s_+=\max(s,0)$. This gives the twice continuously differentiable
+per-turn cost
+\begin{equation}\label{V}
+ V(s)=\tfrac14-\tfrac12s^2+\frac{s^4}{4a_s^2},\qquad
+ a_s=\begin{cases}1&s\le0,\\ a&s>0.\end{cases}
+\end{equation}
+This directional reward is a modeling choice. The spacing term alone would
+give two equally good orientations. The penalty is finite even at contact.
+
+Let $L$ be the Laplacian of a connected undirected graph on the slots with
+nonnegative edge weights $w_{ij}$. Thus $x^TLx=\sum_{i<j}w_{ij}(x_i-x_j)^2$.
+It penalizes discrepancies in signed areas. With $D=\mathrm{diag}(k_i)$,
+$W=\sum_i k_i$, $c\ge0$ and $\rho>0$, minimize
+\begin{equation}\label{loss}
+ J=\rho F,\qquad F(x)=\sum_i k_i V(x_i)+\tfrac c2 x^TLx .
+\end{equation}
+The weights accumulate cost over turns. Winding alone does not imply this
+scaling. Dividing the objective by $W$ would remove the extensive factor.
+
+Write $g=V'$. On both sides $g(s)=s(s^2/a_s^2-1)$ and
+$V''(s)=3s^2/a_s^2-1$, with $-1\le V''\le23/4$ in the box.
+The left minimum $x^-=-\one$ costs zero, the unique global minimum
+$x^+=a\one$ costs $-9W/64$, and $V(0)=1/4$. These follow by factoring
+$g$ and observing that agreement costs zero on constants.
+
+\begin{figure}[h]
+\centering\includegraphics[width=.96\linewidth]{../figures/exchange.pdf}
+\caption{One turn in local coordinates. The dots are the starting posts.
+The dashed ellipse in B uses height as its vertical axis. In the plane the
+two agents meet at the midpoint.}
+\end{figure}
+
+\page
+\section{An exact collective barrier}
+Let $S=cD^{-1/2}LD^{-1/2}$ have eigenvalues
+$0=\sigma_1\le\gamma=\sigma_2\le\cdots\le\sigma_N$. Use the weighted mean
+$m=\one^TDx/W$ and $z=x-m\one$, with $\norm z_D^2=z^TDz$.
+Define $H$ as the infimum of $\max_{t\in[0,1]} F(P(t))$ over continuous
+paths $P$ in $B$ from $x^-$ to $x^+$. All costs below are normalized by
+$\rho$ unless otherwise indicated.
+
+\begin{theorem}[Height and index]\label{bar}
+For all couplings,
+\[
+ \frac{\min_i k_i}{4}\le H\le\frac W4,\qquad
+ H=\frac W4\quad\Longleftrightarrow\quad\gamma\ge1 .
+\]
+When $\gamma\ge1$, every minimizing path contains $x=0$. The number of
+strictly negative Hessian eigenvalues there is $\#\{j:\sigma_j<1\}$.
+For $\gamma\ge1$ the index is one, with nullity $\#\{j:\sigma_j=1\}$.
+For $\gamma>1$ the three constant critical points are the only interior
+critical points. From zero residuals the exact required rise for $\gamma\ge1$
+is $\rho W\,3807/16384$.
+\end{theorem}
+\begin{proof}[Proof of the bounds and the index]
+At the first zero of a coordinate all others are nonpositive and their
+costs are nonnegative, proving the lower bound. The diagonal path costs at
+most $W/4$. For the sharp lower bound observe that $V(s)+s^2/2$ is strictly
+convex, since its derivative $s^3/a_s^2$ strictly increases. Its tangent
+inequality at $m$, summed with weights $k_i$, cancels the linear deviation.
+Since $D^{1/2}z$ is orthogonal to $D^{1/2}\one$, diagonalizing $S$ gives
+\begin{equation}\label{slice}
+ F(x)\ge W V(m)+\tfrac12(\gamma-1)\norm z_D^2,
+\end{equation}
+strict for $z\ne0$. Every path crosses $m=0$. For $\gamma\ge1$ the slice
+there has unique minimum $W/4$ at the origin. The same diagonal upper
+bound holds starting at $x^0=-(9/8)\one$, whose cost is $289W/16384$.
+Subtraction and multiplication by $\rho$ give the asserted rise.
+
+In coordinates $y=D^{1/2}x$ the Hessian at zero is $S-I$. An invertible
+coordinate change preserves the maximal dimension of a negative subspace
+and the nullity. At either well the Hessian is $S+2I$ in these coordinates.
+This proves the index statements, including the degenerate case.
+\end{proof}
+\noindent The next step establishes uniqueness of the critical configurations and
+constructs the bypass for $\gamma<1$. The threshold compares two curvatures
+in the same metric. At the origin the scalar cost contributes $-1$ in
+every direction, while the graph contributes at least $\gamma$ on
+deviations from common motion. At $\gamma=1$ this comparison loses its
+strict sign. The strict tangent inequality still distinguishes the origin
+from all other points on the separating slice.
+
+\page
+\subsection{Why the threshold is necessary}
+\begin{proof}[Completion of Theorem~\ref{bar}]
+For $G=D^{-1}\nabla_x F=g(x)+cD^{-1}Lx$ (componentwise $g$),
+\begin{equation}\label{trans}
+ z^TDG=\sum_i k_i z_i\{g(x_i)-g(m)\}+cz^TLz
+ \ \ge\ (\gamma-1)\norm z_D^2.
+\end{equation}
+Indeed $g'\ge-1$. If $G=0$ and $\gamma>1$, this forces $z=0$, leaving the
+three scalar roots. The first inequality is even strict for $z\ne0$ by
+strict increase of $g(s)+s$.
+
+Suppose $d=1-\gamma>0$. Set $v=D^{1/2}\one/\sqrt W$ and choose a unit
+$\gamma$-eigenvector $u\perp v$. In the $y$ plane they span, the quadratic
+part of $F-W/4$ is at most $-d\norm y^2/2$. The quartic part is at most
+$\sum_i y_i^4/(4k_i)\le\norm y^4/(4k_*)$, where $k_*=\min_i k_i$.
+Take $r=\sqrt{dk_*}$ and replace the diagonal segment from $-rv$ to $rv$
+by the semicircle $r(v\cos t+u\sin t)$, $\pi\ge t\ge0$. Throughout,
+$|x_i|\le r/\sqrt{k_i}\le1$. Its cost is at most
+\begin{equation}\label{detour}
+ W/4-d^2 k_*/4 .
+\end{equation}
+Along the remaining diagonal pieces the largest costs occur at the joins
+by the signs of $g$. This proves strict improvement and the converse.
+\end{proof}
+
+\begin{figure}[h]
+\centering\includegraphics[width=\linewidth]{../figures/barrier.pdf}
+\caption{A transverse bypass at $\gamma=1/2$ for the unit-weight ring.
+The dashed ceiling holds for the entire modified path. The computed peak
+of the arc is about $1.88472$. Neither quantity asserts weak-coupling
+optimality.}
+\end{figure}
+\noindent For $c=0$ and equal counts, changing one amplitude at a time
+attains $H=k_*/4$. For unequal counts the first-contact argument alone
+need not be sharp. Proposition~\ref{ind} gives the exact value in that
+case. These examples separate the requirement to cross a contact from
+the price of synchronizing those contacts.
+
+\page
+\section{Descent and negative curvature}
+For $0\le\lambda\le1$ introduce
+\begin{equation}\label{family}
+ F_\lambda=\sum_i k_i\left[\lambda V(x_i)+
+ (1-\lambda)\frac{(x_i-1)^2}{2}\right]+\frac c2 x^TLx .
+\end{equation}
+The auxiliary target is a positively oriented unit circle. Training uses
+$J_\lambda=\rho F_\lambda$ and a step $h/\rho$ in the metric $D$, so the
+iteration is
+\begin{equation}\label{map}
+ T_\lambda(x)=\clip_B\!\left(x-h[\lambda g(x)+(1-\lambda)(x-\one)
+                   +cD^{-1}Lx]\right).
+\end{equation}
+Take $0<h\le1/M$, where $M=23/4+\sigma_N$.
+The change to $y$ makes this Euclidean projected descent. The Hessian in
+$y$ lies between $-I$ and $MI$ by the bounds on $V''$ and $S$.
+
+\begin{lemma}[Comparison]\label{comp}
+$T_\lambda$ preserves coordinatewise order and maps constant vectors to
+constant vectors. The interval $[-3/2,a]^N$ is invariant.
+\end{lemma}
+\begin{proof}
+Before clipping the off-diagonal partial derivatives are $hcw_{ij}/k_i\ge0$.
+A diagonal partial is at least $1-h(23/4+S_{ii})\ge0$. Integrate along
+each coordinate and apply monotone clipping. The graph term vanishes on
+constants. At $a$ the scalar update is nonincreasing, and the lower box
+boundary is preserved by clipping. Comparison proves invariance.
+\end{proof}
+
+\begin{proposition}\label{trap}
+Direct descent ($\lambda=1$) from any strictly negative policy converges
+to $x^-$. The same is true of $\dot x=-G(x)$. For $\gamma\ge1$ no
+continuous nonincreasing path starting with $m<0$ and $F<W/4$ can reach
+the positive well.
+\end{proposition}
+\begin{proof}
+Sandwich the iterates between scalar trajectories started at the smallest
+and largest coordinates. Each approaches $-1$ monotonically by the signs
+of $g$, order preservation about its fixed point, and continuity. For the
+flow the maximum coordinate has derivative at most $-g$ of that maximum,
+and the minimum has derivative at least $-g$ of that minimum, wherever
+differentiable. The extrema are locally Lipschitz as finite maxima or
+minima. To compare the upper one with a scalar solution, its positive
+excess has derivative at most $23/4$ times that excess almost everywhere.
+Multiplying by $e^{-23t/4}$ proves it stays zero. The lower comparison is
+identical with reversed difference. Inward boundary signs keep solutions
+in the box. The path claim follows from~\eqref{slice}.
+\end{proof}
+
+\paragraph{Negative curvature away from a critical point.}
+At every point with $\norm{x}_\infty\le r<1/\sqrt3$, the Rayleigh
+quotient of the $y$ Hessian along $v$ is
+$\sum_i k_i V''(x_i)/W\le-1+3r^2$. The graph vanishes on $v$.
+For $\gamma>1$ the transverse subspace is strictly positive since
+$V''\ge-1$. Hence the Hessian has exactly one negative direction in the
+sense of inertia throughout this neighborhood. Section~\ref{robust}
+bounds how closely low-cost paths must approach it.
+
+\page
+\section{Discrete noise and rare escape}
+Assume $\gamma>1$. Use $F$ also for $F(D^{-1/2}y)$ with gradient
+$p=\nabla_y F=D^{1/2}G$. For independent standard Gaussian vectors $\xi_j$
+in $\R^N$, take
+\begin{equation}\label{noise}
+ y_{j+1}=\Pi\big(y_j-hp_j+\sqrt{2hT}\,\xi_j\big),\qquad 0<h\le1/M,
+\end{equation}
+where $\Pi$ clips to $D^{1/2}B$ and $T>0$ is in normalized cost units.
+For physical temperature $\Theta$ and step $h/\rho$, $T=\Theta/\rho$.
+Let $\tau$ be the first iterate with $m\ge0$, starting at $m<0$.
+This event is necessary for entering the all-positive sector.
+
+\begin{theorem}[Finite-horizon escape bound]\label{escape}
+Fix $0<b<R<W/4$, $0<\alpha<1-hM/2$. Define
+\begin{align*}
+ \delta&=\gamma-1, & q&=1-2\sqrt{R/W},&
+ B_0&=\frac{(1+23/(4\delta))^2}{4q}+\frac{M}{2\delta^2},\\
+ A&=1-2\alpha hM, & C&=A^{-N/2},&
+ \beta&=\frac{\alpha h(1-hM/2-\alpha)}{A}.
+\end{align*}
+If $F_0\le b$ and $0<T\le\beta b/(B_0\log C)$, then for every integer
+$n\ge0$,
+\begin{equation}\label{bound}
+ \Prob(\tau\le n)\le (1+n C)\exp[-\alpha(R-b)/T].
+\end{equation}
+For either $x^-$ or $x^0$ as initial policy,
+$\liminf_{T\downarrow0} T\log\E\tau\ge (1-hM/2)W/4$.
+\end{theorem}
+
+\begin{proof}[Proof, part 1. Gradient on the shell]
+For $m<0$ and $b\le F<R$, \eqref{slice} gives
+$(1-m^2)^2<4R/W$, so $m^2\ge q>0$. By~\eqref{trans} and
+Cauchy--Schwarz, $\norm z_D\le\norm p/\delta$.
+Taking a weighted average of $G$ cancels the graph term. The Lipschitz
+bound on $g$ and Cauchy--Schwarz therefore give
+\[
+ \sqrt W |g(m)|\le \norm p+(23/4)\norm z_D .
+\]
+Taylor expansion from $m\one$ has vanishing transverse linear term, so
+\[
+ F\le W V(m)+\tfrac M2\norm z_D^2
+ =\frac{W g(m)^2}{4m^2}+\tfrac M2\norm z_D^2\le B_0\norm p^2.
+\]
+In particular $\norm p^2\ge b/B_0$. All constants stay finite for fixed
+strict choices of the endpoints. We continue the proof below.
+\end{proof}
+
+\page
+\subsection{Accounting for jumps across the separating slice}
+\begin{proof}[Proof of Theorem~\ref{escape}, continued]
+Extend $V$ on each tail by its quadratic Taylor polynomial at the nearest
+endpoint. The extension is $C^2$, has the same Hessian bounds, and increases
+outward. Clipping decreases or preserves the extended cost because it also
+contracts every scalar difference $x_i-x_j$. For a raw increment $d$ define
+\[
+ U(d)=F+p^Td+M\norm d^2/2 .
+\]
+Along the clipped segment $\Pi(y+td)$, $0\le t\le1$, the cost is bounded
+by $U(td)\le\max(F,U(d))$ by Taylor's inequality and convexity in $t$.
+In particular, starting below $R$ with $m<0$, a jump ending at $m\ge0$
+requires $U(d)\ge W/4$ by~\eqref{slice}. An endpoint cost at least $R$
+also implies $U(d)\ge R$.
+
+For $d=-hp+\sqrt{2hT}\xi$, expansion gives
+\[
+ U(d)-F=-h(1-hM/2)\norm p^2
+ +(1-hM)\sqrt{2hT}\,p^T\xi+MhT\norm\xi^2.
+\]
+Here $A>0$ since $2\alpha hM<2hM-(hM)^2\le1$.
+Completing the square in the Gaussian density replaces its exponent by
+$-A\norm{\xi-v/A}^2/2+\norm v^2/(2A)$, where
+$v=\alpha(1-hM)\sqrt{2h/T}\,p$. Integration and simplification yield
+\[
+ \E[e^{\alpha U(d)/T}\mid y]
+ = C e^{\alpha F/T-\beta\norm p^2/T}.
+\]
+Stop at the first endpoint with $m\ge0$ or $F\ge R$. Use the variable
+$Z=e^{\alpha F/T}$ before stopping and freeze it at $e^{\alpha R/T}$
+on stopping. On an active step $Z_{j+1}\le e^{\alpha U(d)/T}$ even on a
+jump. On the shell the conditional expectation is at most $Z_j$ by the
+temperature condition. Below $b$ it is at most $C e^{\alpha b/T}$.
+Thus $\E Z_n\le(1+nC)e^{\alpha b/T}$. On $\{\tau\le n\}$ the variable
+has stopped, proving~\eqref{bound}.
+
+For any $0<r<\alpha(R-b)$ set $n=\lfloor e^{r/T}\rfloor$.
+Then $\E\tau\ge n\Prob(\tau>n)=n(1-o(1))$ from the wrong well.
+From $x^0$, finitely many deterministic updates reach $F<b$ while keeping
+$m<0$ by Proposition~\ref{trap}. For the same finite prefix the noisy
+updates converge almost surely to those updates under common Gaussian
+draws as $T\downarrow0$, by continuity. With probability tending to one we
+can apply the uniform bound to the independent remaining draws. Taking
+$r\uparrow\alpha(R-b)$, then $b\downarrow0$, $R\uparrow W/4$ and
+$\alpha\uparrow1-hM/2$ gives the claim.
+\end{proof}
+
+\paragraph{Scaling.}
+Equivalently, the lower limit of $\Theta\log\E\tau$ is at least
+$(1-hM/2)\rho W/4$. The order of limits matters. This is a
+fixed-graph, fixed-step, vanishing-temperature statement. Its constants
+deteriorate as $\gamma$ approaches one.
+
+\page
+\section{An exact annealing budget}
+For an increasing schedule ending at one, call $1-\lambda_0$ its relaxation
+budget. A stage may take many steps. The following necessity result even
+allows nonmonotone schedules if their minimum stays above the cutoff.
+
+\begin{theorem}[Escape and arrest]\label{anneal}
+Use~\eqref{map} from zero residuals, or any start in $[-3/2,-1/2]^N$.
+If all $\lambda\ge4/5$, no coordinate ever exceeds $-1/2$. Conversely, any
+$\lambda_0<4/5$ followed by $\lambda_1=1$ suffices with the following
+schedule. Set
+\[
+ d_0=\min(1-5\lambda_0/4,(1-\lambda_0)/2),\quad
+ \mu=\frac{(1/2)(a+1/2)}{a^2}=\frac{14}{25}.
+\]
+Switch as soon as $\min_i x_i\ge1/2$. The first stage and subsequent
+refinement to $\norm{x-x^+}_\infty\le\varepsilon$, $0<\varepsilon<3/4$,
+require at most, respectively,
+\begin{equation}\label{counts}
+ \left\lceil\frac{1/2-\min_i x_i^{\rm start}}{hd_0}\right\rceil,\qquad
+ \left\lceil\frac{\log((3/4)/\varepsilon)}{h\mu}\right\rceil
+\end{equation}
+updates. Thus the infimum budget is $1/5$, unattained. Exactly one
+increase is sufficient and necessary among schedules ending at one.
+\end{theorem}
+\begin{proof}
+The scalar displacement divided by $h$, before clipping, at $x=-s\le0$ is
+\begin{equation}\label{speed}
+ f_\lambda(-s)=(1+s)[1-5\lambda/4+\lambda(s-1/2)^2].
+\end{equation}
+For $\lambda\ge4/5$ the constant vector $-\one/2$ maps below or to itself.
+Lemma~\ref{comp} proves arrest. For $\lambda_0<4/5$ the displacement rate
+is at least $1-5\lambda_0/4$ on the negative half. On $[0,1/2]$ it is
+$-\lambda_0 g(x)+(1-\lambda_0)(1-x)\ge(1-\lambda_0)/2$. Compare to the
+scalar iterate from the starting minimum. The upper bound $a$ from the
+lemma prevents overshooting the target. This proves the first count.
+
+For $1/2\le x\le a$ the final rate is
+$-g(x)=(a-x)x(a+x)/a^2\ge\mu(a-x)$. The scalar minimum therefore closes
+at least fraction $h\mu$ of the gap each step and never overshoots.
+Comparison and $(1-h\mu)^j\le e^{-jh\mu}$ prove the second count.
+Direct training is arrested, so a constant schedule ending at one fails.
+\end{proof}
+
+\paragraph{Implementation.}
+With $\lambda_0=2/3$ and zero residuals, one may use a fixed first stage
+of $\lceil39/(4h)\rceil$ updates, since $(1/2+9/8)6=39/4$.
+Monitoring the minimum usually switches earlier. Only that scalar test
+requires a global minimum across the slots. The gradient itself needs
+each slot's amplitude and its neighbors' amplitudes.
+
+\page
+\subsection{The cost of approaching the cutoff}
+The first count in~\eqref{counts} is convenient but conservative close to
+arrest. The delay has a precise leading constant even for a fixed discrete
+step. Let $n_\lambda$ be the first scalar update reaching $1/2$ from
+$-9/8$ at fixed $\lambda<4/5$.
+
+\begin{proposition}\label{slow}
+For fixed $0<h\le4/23$,
+\[
+ \lim_{\lambda\uparrow4/5} h\sqrt{4/5-\lambda}\,n_\lambda=2\pi/3 .
+\]
+\end{proposition}
+\begin{proof}
+Put $e=4/5-\lambda$, $u=x+1/2$ and
+$P_e(u)=(3/2-u)(5e/4+\lambda u^2)$. In the negative region the update is
+$u\mapsto u+hP_e(u)$. The scalar map preserves order by its derivative
+bound. Fix $0<r<1/8$. Outside $[-r,r]$ before hitting the target, the rate
+is at least $\min(\lambda r^2,(1-\lambda)/2)$ by~\eqref{speed} and the
+positive-side bound. Those steps are bounded in number for fixed $r$ as
+$e\downarrow0$.
+
+Take $e\le r^2$. The first iterate at or above $-r$ lies between $-r$ and
+$-r+4hr^2$ by order and the update at $-r$. The first at or above $r$ lies
+between $r$ and $r+4hr^2$ for the same reason. Both discrepancies are less
+than $r/2$. Throughout $[-2r,2r]$,
+\[
+ |P'_e(u)|\le 5r^2/4+4r^2+2(3/2+2r)2r\le8r .
+\]
+Hence on any full step starting inside $[-r,r]$, the rate lies between
+$(1\pm8hr)P_e(u_{\rm start})$ in the sense of the two corresponding
+bounds. The integral of $1/P_e$ on that step is between $h/(1+8hr)$
+and $h/(1-8hr)$. The endpoint discrepancies change the sum of integrals
+relative to $\int_{-r}^r\dd u/P_e(u)$ by a bounded amount for fixed $r$,
+since $|u|\ge r/2$ on the differing intervals.
+
+The latter integral is bounded below and above by dividing
+\[
+ \frac{2}{\sqrt{(5e/4)\lambda}}
+ \arctan\!\left(r\sqrt{\lambda/(5e/4)}\right)
+\]
+by $3/2+r$ and $3/2-r$, respectively. Multiplication by $\sqrt e$ sends
+the displayed expression to $\pi$. Summing the step bounds thus traps the
+lower and upper limits of $h\sqrt e\,n_\lambda$ between
+$(1-8hr)\pi/(3/2+r)$ and $(1+8hr)\pi/(3/2-r)$. Send $r$ to zero.
+\end{proof}
+
+\paragraph{Schedule choice.}
+At fixed $x<0$, the auxiliary direction points toward $+1$ even at the
+old local minimum. The factorization~\eqref{speed} shows why a weak
+perturbation may still stall before the collision. Choosing
+$\lambda_0=2/3$ avoids the small denominator in the delay law. The final
+objective necessarily increases along part of the resulting deformation.
+The guarantee concerns update complexity and final accuracy.
+
+\page
+\section{A sharp lift for hard safety}
+An annealed planar simulation can pass through a collision, even when no
+stored iterate has a zero coordinate. We now require separation during
+every slot of every intermediate policy, including interpolation between
+updates. The endpoints must be planar. Let the required pairwise distance
+be $0<\ell\le1$.
+
+\begin{theorem}[One height coordinate, optimal amplitude]\label{lift}
+For a continuous deformation of based loops from $x^0$ to $x^+$, no planar
+solution has positive separation. One additional spatial coordinate
+suffices. If all agents remain within Euclidean distance $B_z$ of the
+original plane, then $B_z\ge\ell/2$, in any ambient dimension. This bound
+is attained by a single shared height amplitude along the two-stage
+training path.
+\end{theorem}
+\begin{proof}
+If every planar projection were collision-free, projection would be a
+based homotopy contradicting Lemma~\ref{top}. At a projected coincidence
+the two normal components differ by at most $2B_z$ by the triangle
+inequality, proving necessity.
+
+During slot $i$ replace $r_i$ by
+$r_i+z_0\sin\theta\,e_3$, with $e_3$ a unit normal. The two agents have
+opposite heights. Their minimum distance over the slot becomes
+\[
+ 2\min\{1,\sqrt{x_i^2+z_0^2}\}.
+\]
+Inactive clearances can only increase relative to their projected values.
+At the starting policy ramp $z_0$ continuously from zero to $\ell/2$.
+Hold it there while interpolating the first-stage updates. At the switch
+every coordinate is at least $1/2$, so lower $z_0$ continuously to zero
+while restoring $\lambda$ to one. The final updates and their linear
+interpolants stay in $[1/2,a]^N$. The formula proves the required
+separation at every point, with posts unchanged at every slot boundary.
+\end{proof}
+
+\paragraph{What is optimized.}
+During the lift, evaluate~\eqref{family} on the projected commands and
+use the height as a prescribed safety variable. A cost based on full
+three-dimensional distances would have a different gradient. Height
+alone does not lower the projected objective. It permits safe realization
+of the changing policy while the auxiliary objective supplies direction.
+The lower bound counts physical normal coordinates for this separation
+problem. A hidden scalar in a network whose outputs stay planar cannot
+achieve the same guarantee for continuous outputs and fixed endpoints.
+
+\page
+\section{Boundary cases and robustness}\label{robust}
+The same winding data can coexist with a very different energy price.
+For example, without coupling an early successful exchange can finance
+later, more expensive reversals. Write $k_{(1)}\le\cdots\le k_{(N)}$ for
+the sorted counts.
+
+\begin{proposition}[Independent slots]\label{ind}
+At $c=0$ the exact normalized height is
+\[
+ H=\max_{1\le j\le N}
+ \left\{\frac{k_{(j)}}4-\frac9{64}\sum_{i<j}k_{(i)}\right\}.
+\]
+\end{proposition}
+\begin{proof}
+Order the slots by their first zero times along any path, resolving ties
+arbitrarily. At the $j$th event, later slots are still nonpositive, earlier
+slots have cost at least their global minima, and the current slot pays its
+full contact cost. Thus the maximum of the displayed expressions with this
+order is a lower bound. Moving one coordinate at a time from $-1$ to $a$
+with all previously changed slots fixed at $a$ attains that maximum.
+
+If consecutive counts $b>a'$ are inverted, subtract the common contribution
+of all preceding slots. Their two local peak values have maximum $b/4$
+in the inverted order and $\max(a'/4,b/4-9a'/64)\le b/4$ after swapping.
+Later contributions are unchanged. Removing all inversions proves the
+claim.
+\end{proof}
+
+\paragraph{Stability of the minimax certificate.}
+For $\gamma>1$ let a continuous measured cost $\widetilde F$ differ from
+$F$ by at most $\eta$ uniformly on $B$. With the endpoints fixed the
+minimax values differ by at most $\eta$, by taking path maxima and then
+infima in both inequalities. Subtracting the respective starting costs
+changes this bound to $2\eta$. A path within $\zeta$ of the measured
+minimax value has, at every mean-zero crossing,
+\[
+ \norm x_D^2\le\frac{2(2\eta+\zeta)}{\gamma-1},
+\]
+because its true cost is at most $W/4+2\eta+\zeta$ and~\eqref{slice}
+applies. This statement uses no derivative control and implies no stability
+of the gradient algorithm.
+
+\paragraph{At equality.}
+When $\gamma=1$ the same crossing satisfies
+$F-W/4\ge\sum_i k_i x_i^4/(4a^2)\ge\norm x_D^4/(4a^2W)$ by
+Cauchy--Schwarz. The resulting fourth-root localization replaces the
+square-root estimate above. This is why degeneracy of the transverse
+Hessian does not remove the barrier.
+
+\page
+\section{Reproducible training from zero}
+For each ring graph take $w_{i,i+1}=1$ and no other edges. Compute $c$ to
+make $\gamma=1.5$, take $h=1/M$ and use $\lambda_0=2/3$, then one.
+Here $d_0=1/6$. Start one run at $u=0$ and 32 at independent uniform
+coordinate perturbations in $[-0.1,0.1]$. The batch switches when its
+smallest amplitude reaches $1/2$. Both methods receive the same total
+number of updates, using the full refinement bound. Success means maximum
+coordinate error at most $10^{-8}$ from $x^+$. No prior fit is used.
+
+\begin{table}[h]
+\centering
+\caption{Normalized barrier and update counts. Parentheses give bounds
+from~\eqref{counts}. Refinement counts start at the switch. The final
+row repeats the pattern $1,2,3$ twice.}
+\smallskip
+\begin{tabular}{@{}rrcrrr@{}}
+\toprule
+$N$ & $W$ & Turns per slot & $H$ & Switch & Refinement \\
+\midrule
+6&6&1&1.5&56 (122)&106 (381)\\
+8&8&1&2&75 (166)&148 (518)\\
+12&24&2&6&132 (292)&267 (912)\\
+24&24&1&6&439 (971)&911 (3038)\\
+6&12&mixed&3&76 (166)&148 (520)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Direct descent reached $x^-$ to tolerance in all 165 runs. Continuation
+reached $x^+$ in all 165, including the five exact zero starts. These
+outcomes test the implementation within a proved basin. They give no
+estimate of success for arbitrary policies.
+
+\begin{figure}[h]
+\centering\includegraphics[width=\linewidth]{../figures/training.pdf}
+\caption{Left, the shaded interval uses the auxiliary objective.
+Right, scalar tests at $h=0.1$. At $4/5-\lambda=10^{-5}$ the 6612 steps
+give a scaled delay of $2.09090$, close to $2\pi/3$. None of
+$\lambda=0.8,0.81,1$ reached $1/2$ in 20,000 steps.}
+\end{figure}
+
+\page
+\section{Diagnostics and interpretation}
+\paragraph{Checks independent of training success.}
+The verification script differentiates both polynomial pieces, checks
+their common two-jet, integrates the spacing penalty and verifies the
+factorizations in the noise and annealing proofs. It evaluates the cost
+at both wells, the gate and the initial policy. On 2048 sampled vectors
+per graph it checks~\eqref{slice}. A centered directional difference with
+step $10^{-6}$ agrees with the analytic directional derivative to absolute
+error below $10^{-6}$ in every case. In the weak eight-slot example of
+Figure~2, the negative index is three. On the same ring at threshold,
+the two transverse modes become null. Symbolic elimination at
+$c=(2-\sqrt2)^{-1}$ gives rank six for $S-I$. With coupling removed
+and counts $(1,2,3,1,2,3)$, enumeration of all 720 labeled orders gives
+$H=1/4$ in Proposition~\ref{ind}, compared with $3$ at strong coupling.
+
+The geometric test constructs the actual positions of all six agents for
+the mixed counts, using 128 intervals per turn. Unwrapping all 15 relative
+angles recovers every prescribed signed winding at the endpoints and at
+a mixed-sign test policy. The planar gate has zero minimum separation.
+With shared height $1/2$, sampling 39 common amplitudes between the start
+and target gives minimum separation one. The continuous guarantee comes
+from Theorem~\ref{lift}, independently of temporal resolution.
+
+\paragraph{Finite-temperature stress test.}
+For six unit counts, $\gamma=1.5$ and $h=1/(23/4+6)$, we simulated
+256 paths per normalized temperature from zero residuals. The counts
+hitting $m\ge0$ within 4000 updates were 17, 245 and 256 for
+$T=0.15,0.25,0.40$, respectively. The script retains individual
+first-hit indices and a zero censoring code. These are finite-horizon
+observations. They neither fit a low-temperature exponent nor measure
+arrival at the optimum. Theorem~\ref{escape} gives a one-sided bound with a
+restrictive sufficient temperature condition, without an escape prefactor.
+
+For scale, keep the same six-agent graph and take $h=1/(2M)$,
+$\alpha=1/2$, $b=0.2$, $R=1.3$. The sufficient temperature ceiling is
+$1.737\times10^{-6}$ to four significant digits. At $T=10^{-6}$,
+the logarithm of the right side of~\eqref{bound} for 4000 steps is below
+$-549989$. This example illustrates the distance between a rigorous
+low-noise guarantee and a simulation regime with observable escapes.
+
+\paragraph{Computational cost.}
+For a uniform $k$ on a ring, inserting the vectors
+$(e^{2\pi\mathrm i j r/N})_{r=1}^N$ into $L$ gives eigenvalues
+$4\sin^2(\pi j/N)$. They span by orthogonality of finite geometric sums.
+At fixed $\gamma$, $\sigma_N\le\gamma/\sin^2(\pi/N)\le\gamma N^2/4$,
+using concavity of sine on $[0,\pi/2]$. Thus the recommended two stages at
+$h=1/M$ take $O(N^2(1+\log(1/\varepsilon)))$ updates. A sparse ring
+implementation takes linear work per update. The small verification runs
+use dense matrices. For general graphs~\eqref{counts} exposes the dependence
+on $\sigma_N$ directly.
+
+\page
+\section{Relation to earlier work and limits}
+\paragraph{Topology and planning.}
+Farber and Yuzvinsky~\cite{farber} study continuous local planning rules for
+distinct particles. Koditschek and Rimon~\cite{kod} use navigation functions
+and Morse structure for obstacle avoidance. Bhattacharya, Kumar and
+Likhachev~\cite{bha} constrain search by trajectory homotopy class.
+Here the initial and terminal posts coincide. We deform entire closed
+maneuvers and compute the loss required to change their class. Pairwise
+winding separates our templates. We do not use it to classify general
+pure braids.
+
+\paragraph{Coupled wells and phases.}
+Delabays, Coletta and Jacquod~\cite{kur} relate winding to phase-locked
+states on single loops. Our angles evolve during each physical maneuver.
+The optimization variables are real amplitudes. Berglund, Fernandez and
+Gentz~\cite{bfg} analyzed synchronization, bifurcation and metastability in
+coupled bistable diffusions. The spectral transition has a clear precedent
+there. Our argument uses an asymmetric orbit cost, weighted graph slices
+and a constructive minimax converse. The stochastic estimate treats clipped
+discrete steps.
+
+\paragraph{Continuation.}
+Zhu, Trélat and Cerf~\cite{zhu} survey continuation in optimal control.
+Cao, Kwon and Sadigh~\cite{cao} already propose relaxation and a curriculum
+to transfer policies between homotopy classes. Here the positive sense of
+rotation is supplied to the auxiliary objective. We quantify the minimum
+relaxation and the critical delay for that choice. We make no general
+priority claim or guarantee for unknown rewards, sampled policy gradients,
+simultaneous free-form maneuvers or hardware with acceleration limits.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{farber} M. Farber and S. Yuzvinsky.
+\href{https://arxiv.org/abs/math/0210115}{Topological robotics: Subspace arrangements and collision free motion planning}. arXiv:math/0210115.
+\bibitem{kod} D. E. Koditschek and E. Rimon.
+\href{https://doi.org/10.1016/0196-8858(90)90017-S}{Robot navigation functions on manifolds with boundary}. Adv. Appl. Math. 11 (1990).
+\bibitem{bha} S. Bhattacharya, V. Kumar and M. Likhachev.
+\href{https://publications.ri.cmu.edu/search-based-path-planning-with-homotopy-class-constraints}{Search-based path planning with homotopy class constraints}. AAAI (2010).
+\bibitem{kur} R. Delabays, T. Coletta and P. Jacquod.
+\href{https://arxiv.org/abs/1512.04266}{Multistability of phase-locking and topological winding numbers in locally coupled Kuramoto models on single-loop networks}. arXiv:1512.04266.
+\bibitem{bfg} N. Berglund, B. Fernandez and B. Gentz.
+\href{https://doi.org/10.1088/0951-7715/20/11/006}{Metastability in interacting nonlinear stochastic differential equations: I. From weak coupling to synchronization}. Nonlinearity 20 (2007).
+\bibitem{zhu} J. Zhu, E. Trélat and M. Cerf.
+\href{https://arxiv.org/abs/1701.06203}{Geometric optimal control and applications to aerospace}. arXiv:1701.06203.
+\bibitem{cao} Z. Cao, M. Kwon and D. Sadigh.
+\href{https://arxiv.org/abs/2102.05207}{Transfer reinforcement learning across homotopy classes}. arXiv:2102.05207.
+\end{thebibliography}
+\endgroup
+\end{document}

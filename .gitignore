@@ -1,0 +1,6 @@
+.cache/
+.tmp/
+__pycache__/
+*.log
+*.aux
+*.out
